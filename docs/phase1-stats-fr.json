@@ -1,0 +1,58 @@
+{
+  "generated_at": "2026-12-19 20:39",
+  "inputs": {
+    "game_list": "/mnt/user-data/uploads/scrabble_full-stack/backend/api/dictionnaire.txt",
+    "wiktionary": "fr-extract.jsonl.gz",
+    "lexique": "Lexique400.tsv",
+    "lang": "fr"
+  },
+  "duration_s": 103,
+  "wiktionary": {
+    "entries_read": 7497189,
+    "entries_kept": 2112393,
+    "lemmas_with_definition": 396273,
+    "flexion_entries": 1561170,
+    "senses": 538124,
+    "examples": 586444,
+    "definition_text_mb": 36.8
+  },
+  "game_forms": 411430,
+  "linked_forms": 399370,
+  "linked_pct": 97.07,
+  "by_method": {
+    "flexion (form_of)": 286341,
+    "direct": 71602,
+    "flexion (forms)": 41042,
+    "orpheline": 12060,
+    "flexion (glose)": 190,
+    "flexion (lexique)": 195
+  },
+  "lemmas_reached": 90629,
+  "lemmas_with_definition_pct": 100.0,
+  "lemmas_with_ipa_pct": 97.01,
+  "lemmas_with_example_pct": 85.94,
+  "homograph_forms": 30617,
+  "orphans": 12060,
+  "orphans_by_length": {
+    "3": 5,
+    "4": 51,
+    "5": 183,
+    "6": 450,
+    "7": 723,
+    "8": 1110,
+    "9": 1559,
+    "10": 1857,
+    "11": 1693,
+    "12": 1471,
+    "13": 1140,
+    "14": 856,
+    "15": 587,
+    "16": 289,
+    "17": 58,
+    "18": 20,
+    "19": 6,
+    "20": 2
+  },
+  "orphans_lemma_missing_from_extract": 2535,
+  "missing_lemmas": 1115
+}
