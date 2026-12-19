@@ -1,0 +1,19 @@
+# Dépendances de PRODUCTION (Railway). Versions figées = builds reproductibles.
+# Mêmes versions que le backend du jeu (scrabble_full-stack) pour un seul jeu
+# de mises à jour. Dépendances de test et du pipeline : requirements-dev.txt
+
+# ── Framework ─────────────────────────────────────────────────────
+fastapi==0.133.1
+starlette==0.41.3
+uvicorn[standard]==0.54.0
+pydantic==2.14.1
+pydantic-settings==2.6.1
+
+# ── Base de données ───────────────────────────────────────────────
+sqlalchemy==2.0.36
+asyncpg==0.30.0
+greenlet==3.5.6
+alembic==1.14.0
+
+# ── Suivi des erreurs (actif seulement si SENTRY_DSN est défini) ───
+sentry-sdk[fastapi]==3.0.2

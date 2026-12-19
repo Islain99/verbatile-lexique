@@ -7,6 +7,21 @@ référence de validité ; cette base décrit les mots.
 
 Documentation de mise en œuvre : https://claude.ai/artifact/62ZNHkzQtVNMKZaa4G63N3
 
+## Contenu du dépôt
+
+| Dossier | Rôle |
+| --- | --- |
+| `app/` | API FastAPI du service (déployée sur Railway) |
+| `alembic/` | Migrations de la base PostgreSQL |
+| `pipeline/` | Scripts d'import et de rapprochement, lancés hors serveur |
+| `docs/` | Rapports de phase et guide d'exploitation (`docs/exploitation.md`) |
+| `tests/` | Tests de l'API et du pipeline |
+
+## Phase 2 — service déployable
+
+`GET /health` vérifie la base et ses extensions. Mise en place sur Railway,
+sauvegardes et Sentry : voir `docs/exploitation.md`.
+
 ## Phase 1 — prototype de couverture
 
 Mesure, sans base ni serveur, quelle part de la liste du jeu trouve un lemme et
@@ -35,7 +50,9 @@ La liste ODS n'est jamais copiée dans ce dépôt : elle est sous droits de ses
 ## Tests
 
 ```
-python -m pytest -q tests
+pip install -r requirements-dev.txt
+python -m pytest -q tests                                  # sans base
+TEST_DATABASE_URL=postgresql://… python -m pytest -q tests # avec base (après alembic upgrade head)
 ```
 
 ## Licences des données

@@ -1,0 +1,4 @@
+# Fins de ligne LF dans le dépôt, quel que soit le système (Windows compris)
+* text=auto eol=lf
+*.png binary
+*.gz binary
