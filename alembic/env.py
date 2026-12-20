@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.config import async_database_url
 from app.db import Base
+from app import models  # noqa: F401 — enregistre les tables pour l autogenerate
 
 config = context.config
 config.set_main_option("sqlalchemy.url", async_database_url(os.getenv("DATABASE_URL", "")))

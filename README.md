@@ -17,6 +17,13 @@ Documentation de mise en œuvre : https://claude.ai/artifact/62ZNHkzQtVNMKZaa4G6
 | `docs/` | Rapports de phase et guide d'exploitation (`docs/exploitation.md`) |
 | `tests/` | Tests de l'API et du pipeline |
 
+## Phase 3 — schéma et import complet
+
+Tables : `game_forms`, `lemmas`, `inflections`, `senses`, `examples`,
+`pronunciations`, `sources`, `dataset_versions`, `editorial_changes`
+(`app/models.py`, migration `0002_schema`). Import en brouillon, contrôles,
+relecture puis publication : voir `docs/import.md`.
+
 ## Phase 2 — service déployable
 
 `GET /health` vérifie la base et ses extensions. Mise en place sur Railway,

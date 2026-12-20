@@ -24,24 +24,17 @@
 
 import argparse
 import csv
-import gzip
 import json
-import re
 import sys
 import time
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
-from typing import Dict, Iterable, Iterator, Optional, Set, Tuple
+from typing import Dict, Set, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from normalize import game_key  # noqa: E402
-
-_LAST_WORD = re.compile(r"(?:de|d’|d'|du|of)\s+([^\s.,;:()]+)\s*\.?\s*$", re.IGNORECASE)
-
-FLEXION_TAGS = {"form-of", "alt-of"}
-
-# Natures qui ne se jouent pas : noms propres, symboles, caractères
-EXCLUDED_POS = {"name", "symbol", "character", "proverb", "phrase"}
+from lexique import Lexique  # noqa: E402
+from wiktionary import Lexicon, match_forms  # noqa: E402
 
 
 # ── Lecture ───────────────────────────────────────────────────────
@@ -56,183 +49,27 @@ def read_game_list(path: Path) -> Set[str]:
     return words
 
 
-def iter_jsonl(path: Path) -> Iterator[dict]:
-    opener = gzip.open if path.suffix == ".gz" else open
-    with opener(path, "rt", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                yield json.loads(line)
-            except json.JSONDecodeError:
-                continue
-
-
-def _is_flexion_page(entry: dict) -> bool:
-    """Page de flexion du Wiktionnaire : « Forme de verbe », « Forme de nom commun »."""
-    return (entry.get("pos_title") or "").lower().startswith("forme")
-
-
-def _form_of_targets(entry: dict, sense: dict) -> Iterable[Tuple[str, str]]:
-    """Lemmes visés par une sense de flexion : (lemme, méthode)."""
-    found = False
-    for holder in (sense, entry):
-        for key in ("form_of", "alt_of"):
-            for item in holder.get(key) or []:
-                word = item.get("word") if isinstance(item, dict) else item
-                if word:
-                    found = True
-                    yield word, "form_of"
-    # Repli sur le texte de la glose, seulement sur une page de flexion :
-    # « Troisième personne du pluriel de l’indicatif imparfait de manger. »
-    if not found and _is_flexion_page(entry):
-        for gloss in sense.get("glosses") or []:
-            m = _LAST_WORD.search(gloss.strip())
-            if m:
-                yield m.group(1), "glose"
-
-
-def _is_flexion_sense(entry: dict, sense: dict) -> bool:
-    """Signaux structurés seulement : une définition ordinaire qui commence
-    par « Deuxième… » ou « Forme d’ironie… » n'est pas une flexion."""
-    if sense.get("form_of") or sense.get("alt_of"):
-        return True
-    if set(sense.get("tags") or []) & FLEXION_TAGS:
-        return True
-    return _is_flexion_page(entry)
-
-
-def _ipa(entry: dict) -> Optional[str]:
-    for s in entry.get("sounds") or []:
-        if s.get("ipa"):
-            return s["ipa"]
-    return None
-
-
-# ── Index du Wiktionnaire ─────────────────────────────────────────
-
-class Lexicon:
-    def __init__(self) -> None:
-        # lemme (graphie avec accents, nature) → informations
-        self.lemmas: Dict[Tuple[str, str], dict] = {}
-        # graphie de jeu → lemmes qui l'écrivent directement
-        self.direct: Dict[str, Set[Tuple[str, str]]] = defaultdict(set)
-        # graphie de jeu → graphies de lemmes (flexions), avec la méthode
-        self.inflected: Dict[str, Set[Tuple[str, str]]] = defaultdict(set)
-        self.entries_read = 0
-        self.entries_kept = 0
-        self.flexion_entries = 0
-        self.senses = 0
-        self.examples = 0
-        self.definition_chars = 0
-
-    def add_entry(self, entry: dict) -> None:
-        word = entry.get("word") or ""
-        pos = entry.get("pos") or "?"
-        key = game_key(word)
-        if pos in EXCLUDED_POS:
-            return
-        senses = entry.get("senses") or []
-        definitions = [s for s in senses if not _is_flexion_sense(entry, s) and s.get("glosses")]
-        flexions = [s for s in senses if _is_flexion_sense(entry, s)]
-
-        if definitions:
-            info = self.lemmas.setdefault((word, pos), {"senses": 0, "examples": 0, "ipa": None})
-            info["senses"] += len(definitions)
-            n_ex = sum(len(s.get("examples") or []) for s in definitions)
-            info["examples"] += n_ex
-            info["ipa"] = info["ipa"] or _ipa(entry)
-            self.senses += len(definitions)
-            self.examples += n_ex
-            self.definition_chars += sum(len(" ".join(s.get("glosses") or [])) for s in definitions)
-            if key:
-                self.direct[key].add((word, pos))
-            # Formes listées sur la page du lemme (pluriel, féminin…)
-            for form in entry.get("forms") or []:
-                fkey = game_key(form.get("form") or "")
-                if fkey and fkey != key:
-                    self.inflected[fkey].add((word, "forms"))
-
-        if flexions:
-            self.flexion_entries += 1
-            for s in flexions:
-                for target, method in _form_of_targets(entry, s):
-                    if key:
-                        self.inflected[key].add((target, method))
-
-    def load(self, path: Path, lang: str, progress_every: int = 500_000) -> None:
-        start = time.time()
-        for entry in iter_jsonl(path):
-            self.entries_read += 1
-            if progress_every and self.entries_read % progress_every == 0:
-                print(f"  {self.entries_read:,} entrées lues ({time.time() - start:.0f} s)", file=sys.stderr)
-            if entry.get("lang_code") != lang:
-                continue
-            self.entries_kept += 1
-            self.add_entry(entry)
-
-    def lemmas_by_spelling(self) -> Dict[str, Set[Tuple[str, str]]]:
-        out: Dict[str, Set[Tuple[str, str]]] = defaultdict(set)
-        for (word, pos) in self.lemmas:
-            out[word].add((word, pos))
-        return out
-
-
 # ── Lexique (facultatif) ──────────────────────────────────────────
 
 def load_lexique(path: Path) -> Tuple[Dict[str, Set[str]], Dict[str, float]]:
     """Graphie de jeu → lemmes Lexique, et graphie de jeu → fréquence max."""
-    forms: Dict[str, Set[str]] = defaultdict(set)
-    freq: Dict[str, float] = {}
-    with open(path, encoding="utf-8") as f:
-        reader = csv.DictReader(f, delimiter="\t")
-        cols = reader.fieldnames or []
-        ortho = next((c for c in cols if c.lower() in ("ortho", "1_ortho", "1_mot", "mot", "word")), None)
-        lemme = next((c for c in cols if c.lower() in ("lemme", "3_lemme", "4_lemme", "lemma")), None)
-        # Lexique 3 : freqfilms2 / freqlivres ; Lexique 4 : 10_FreqMot
-        freq_cols = [c for c in cols if c.lower().endswith(("freqmot", "freqfilms2", "freqlivres"))]
-        if not ortho:
-            raise SystemExit(f"Lexique : colonne de graphie introuvable dans {cols[:10]}")
-        for row in reader:
-            key = game_key(row.get(ortho) or "")
-            if not key:
-                continue
-            if lemme and row.get(lemme):
-                forms[key].add(row[lemme])
-            values = []
-            for c in freq_cols:
-                try:
-                    values.append(float((row.get(c) or "0").replace(",", ".")))
-                except ValueError:
-                    pass
-            if values:
-                freq[key] = max(freq.get(key, 0.0), max(values))
-    return forms, freq
+    lx = Lexique.load(path)
+    return lx.forms, lx.form_freq
 
 
 # ── Rapprochement ─────────────────────────────────────────────────
 
 def match(game: Set[str], lex: Lexicon, lexique_forms: Dict[str, Set[str]]) -> dict:
-    by_spelling = lex.lemmas_by_spelling()
-    result = {}
-    for form in game:
-        lemmas: Set[Tuple[str, str]] = set(lex.direct.get(form, ()))
-        method = "direct" if lemmas else None
-        if not lemmas:
-            for target, how in lex.inflected.get(form, ()):
-                found = by_spelling.get(target)
-                if found:
-                    lemmas |= found
-                    method = method or f"flexion ({how})"
-        if not lemmas:
-            for target in lexique_forms.get(form, ()):
-                found = by_spelling.get(target)
-                if found:
-                    lemmas |= found
-                    method = method or "flexion (lexique)"
-        result[form] = (method, lemmas)
-    return result
+    """forme → (méthode du premier lien ou None, ensemble des lemmes)."""
+    out = {}
+    for form, links in match_forms(game, lex, lexique_forms).items():
+        if not links:
+            out[form] = (None, set())
+            continue
+        methods = {m for _, m, _ in links}
+        method = "direct" if "direct" in methods else f"flexion ({sorted(methods)[0]})"
+        out[form] = (method, {lk for lk, _, _ in links})
+    return out
 
 
 # ── Rapport ───────────────────────────────────────────────────────
@@ -262,7 +99,7 @@ def build_report(game: Set[str], lex: Lexicon, matched: dict, freq: Dict[str, fl
     missing_lemmas = Counter()
     orphans_missing_lemma = 0
     for f in orphans:
-        targets = {t for t, _ in lex.inflected.get(f, ())}
+        targets = {t for t, *_ in lex.inflected.get(f, ())}
         if targets:
             orphans_missing_lemma += 1
             missing_lemmas.update(targets)
