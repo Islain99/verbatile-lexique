@@ -28,5 +28,16 @@ def test_coverage_report(tmp_path):
     assert stats["orphans"] == 2
     assert stats["by_method"]["flexion (glose)"] == 1   # CHATS, page « Forme de nom commun »
     assert stats["homograph_forms"] == 1         # ELEVE → élève, élevé
-    assert stats["wiktionary"]["entries_kept"] == 8   # l'entrée anglaise est écartée
+    assert stats["wiktionary"]["entries_kept"] == 10   # l'entrée anglaise est écartée
     assert "ZYTHUM" in (out / "orphans.csv").read_text(encoding="utf-8")
+
+
+def test_clean_text_removes_wiki_markup():
+    from wiktionary import clean_text
+    assert clean_text("[Ethnie]] bantoue") == "Ethnie bantoue"
+    assert clean_text("crochets : [[Titres/Trois_points|[…]]], dans") == "crochets : […], dans"
+    assert clean_text("Pluriel de chat (animal).") == "Pluriel de chat (animal)."
+    assert clean_text("[nom vernaculaire|Nom vernaculaire]] de Moringa") == "Nom vernaculaire de Moringa"
+    assert clean_text("plusieurs chose]]s qui") == "plusieurs choses qui"
+    assert clean_text("[[armature|Armature en forme") == "Armature en forme"
+    assert clean_text("un [[chat]] et {{modèle}} <b>gras</b>") == "un chat et gras"
