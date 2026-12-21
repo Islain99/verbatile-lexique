@@ -184,3 +184,25 @@ class EditorialChange(Base):
     author: Mapped[str] = mapped_column(String(120))
     reason: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DefinitionDraft(Base):
+    """Brouillon de fiche rédigé par IA pour une forme orpheline, en attente de relecture."""
+    __tablename__ = "definition_drafts"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending', 'approved', 'rejected', 'failed')", name="ck_draft_status"),
+        Index("ix_drafts_lang_status", "language", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    language: Mapped[str] = mapped_column(LANGUAGE)
+    form: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(10), default="pending")
+    proposal: Mapped[dict] = mapped_column(JSONB)
+    model: Mapped[Optional[str]] = mapped_column(String(60))
+    usage: Mapped[Optional[dict]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    reviewed_by: Mapped[Optional[str]] = mapped_column(String(120))
+    reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    review_note: Mapped[Optional[str]] = mapped_column(Text)
+    lemma_id: Mapped[Optional[int]] = mapped_column(ForeignKey("lemmas.id", ondelete="SET NULL"))
