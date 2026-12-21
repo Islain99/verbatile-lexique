@@ -15,3 +15,6 @@
 {"word": "phase", "lang_code": "en", "pos": "verb", "senses": [{"glosses": ["To schedule in phases."]}]}
 {"word": "phased", "lang_code": "en", "pos": "verb", "senses": [{"glosses": ["simple past of phase"], "tags": ["form-of", "past"], "form_of": [{"word": "phase"}]}, {"glosses": ["Misspelling of fazed."], "tags": ["alt-of", "misspelling"], "alt_of": [{"word": "fazed"}]}]}
 {"word": "fazed", "lang_code": "en", "pos": "verb", "senses": [{"glosses": ["Disturbed."]}]}
+{"word": "cat", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["Abbreviation of catamaran."], "tags": ["abbreviation", "alt-of"], "alt_of": [{"word": "catamaran"}]}]}
+{"word": "catamaran", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["A twin-hulled boat."]}]}
+{"word": "CATS", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["plural of CAT"], "tags": ["form-of", "plural"], "form_of": [{"word": "CAT"}]}]}

@@ -142,6 +142,7 @@ def test_english_draft_uses_wordfreq(tmp_path, monkeypatch):
     assert method[("CATS", "cat")] == "form_of"
     assert links["AWOL"] == "AWOL"
     assert sorted(r["lemma"] for r in rows if r["form"] == "DOGS") == ["dog", "dogs"]
+    assert {r["lemma"] for r in rows if r["form"] == "CATS"} == {"cat"}
     assert links["PHASED"] == "phase"
     assert "XYST" not in links
 

@@ -22,6 +22,8 @@ from normalize import game_key
 _LAST_WORD = re.compile(r"(?:de|d’|d'|du|of)\s+([^\s.,;:()]+)\s*\.?\s*$", re.IGNORECASE)
 
 FLEXION_TAGS = {"form-of", "alt-of"}
+# Renvois qui ne sont pas des flexions : jamais suivis pour relier une forme jouable
+NOT_A_LINK = {"misspelling", "abbreviation", "acronym", "initialism"}
 # Natures qui ne se jouent pas : noms propres, symboles, caractères
 EXCLUDED_POS = {"name", "symbol", "character", "proverb", "phrase"}
 # Traits de flexion gardés dans inflections.features
@@ -170,8 +172,10 @@ class Lexicon:
         if flexions:
             self.flexion_entries += 1
             for s in flexions:
-                if "misspelling" in (s.get("tags") or []):
-                    continue        # « Misspelling of fazed » : pas un lien à proposer
+                if NOT_A_LINK & set(s.get("tags") or []):
+                    # « Misspelling of fazed », « Abbreviation of catamaran » : pas une
+                    # flexion, ce lien encombrerait la fiche de « cats ».
+                    continue
                 feats = features_of(s.get("tags"), entry.get("tags"))
                 for target, method in form_of_targets(entry, s):
                     if key:
@@ -235,7 +239,7 @@ def match_forms(game: Iterable[str], lex: Lexicon,
         infl: Dict[LemmaKey, Link] = {}
         for target, how, feats, pos in sorted(lex.inflected.get(form, ())):
             cands = sorted(by_spelling.get(target, ()))
-            if not cands:
+            if not cands and target == target.lower():
                 # Cible elle-même variante ou flexion sans page de lemme :
                 # « clefs » → « clef » (variante de « clé ») → « clé ». Un seul saut.
                 hops = {t2 for t2, _h, _f, _p in lex.inflected.get(game_key(target), ())}
