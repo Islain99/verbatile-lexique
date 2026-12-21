@@ -138,7 +138,8 @@ class SearchOut(BaseModel):
 class AnagramHit(BaseModel):
     form: str
     length: int
-    points: int
+    points: int                        # valeur des lettres posées, jokers à 0
+    blanks: str = ""                   # lettres posées par les jokers
 
 
 class AnagramsOut(BaseModel):
@@ -384,7 +385,7 @@ async def anagrams(
     found = anagram_index.find(lang, key, jokers, sub=(mode == "sub"))
     response.headers["Cache-Control"] = CACHE
     return AnagramsOut(letters=key + "?" * jokers, jokers=jokers, mode=mode, total=len(found),
-                       results=[AnagramHit(form=f, length=len(f), points=p) for f, p in found[:500]])
+                       results=[AnagramHit(form=f, length=len(f), points=p, blanks=b) for f, p, b in found[:500]])
 
 
 LIST_TYPES = {

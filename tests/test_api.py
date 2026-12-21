@@ -33,11 +33,18 @@ def test_anagram_finder():
         "HI": [("HI", 5)],
         "CEHINS": [("CHIENS", 11)],
     }
-    forms = lambda res: [f for f, _ in res]  # noqa: E731
+    forms = lambda res: [r[0] for r in res]  # noqa: E731
     assert forms(idx.find("fr", "NICHE", 0, sub=False)) == ["CHIEN", "NICHE"]
     assert forms(idx.find("fr", "CHIEN", 0, sub=True)) == ["CHIEN", "NICHE", "HI"]
-    assert forms(idx.find("fr", "CHIEN", 1, sub=False)) == ["CHIENS"]
+    assert idx.find("fr", "CHIEN", 1, sub=False) == [("CHIENS", 10, "S")]
+    assert idx.find("fr", "CHI", 2, sub=False) == [("CHIEN", 8, "EN"), ("NICHE", 8, "EN")]
     assert "NIES" in forms(idx.find("fr", "NIE", 1, sub=True))
+
+
+def test_letter_points_match_pipeline():
+    import game_data
+    import app.anagrams
+    assert app.anagrams.LETTER_POINTS == game_data.LETTER_POINTS
 
 
 def test_rate_limit_refuses_after_quota():
@@ -184,7 +191,7 @@ def test_anagrams(api):
     body = api.get("/v1/fr/anagrams", params={"letters": "REGNAM", "mode": "exact"}).json()
     assert [r["form"] for r in body["results"]] == ["MANGER"]
     body = api.get("/v1/fr/anagrams", params={"letters": "EELV?", "mode": "exact"}).json()
-    assert [r["form"] for r in body["results"]] == ["ELEVE"]
+    assert [(r["form"], r["points"], r["blanks"]) for r in body["results"]] == [("ELEVE", 7, "E")]
     assert api.get("/v1/fr/anagrams", params={"letters": "AB???"}).status_code == 422
 
 
