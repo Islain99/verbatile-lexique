@@ -51,3 +51,22 @@ def test_variant_chain_is_followed():
     links = match_forms(["CLEFS", "CLEF"], lex, {})
     assert [l[0] for l in links["CLEFS"]] == [("clé", "noun")]
     assert [l[0] for l in links["CLEF"]] == [("clé", "noun")]
+
+
+def test_english_regular_inflection_rules():
+    from morph_en import make_guesser
+    g = make_guesser({"CAT": {"noun"}, "BODY": {"noun"}, "BOX": {"noun", "verb"}, "BAKE": {"verb"},
+                      "CARRY": {"verb"}, "BEGRIM": {"verb"}, "JUMP": {"verb"}, "SLIPE": {"verb"},
+                      "SLIP": {"verb"}, "ACIDNESS": {"noun"}})
+    assert g("CATS") == ("CAT", "noun", "plural")
+    assert g("BODIES") == ("BODY", "noun", "plural")
+    assert g("BOXES") == ("BOX", "noun", "plural")
+    assert g("ACIDNESSES") == ("ACIDNESS", "noun", "plural")
+    assert g("BAKED") == ("BAKE", "verb", "past")
+    assert g("BAKING") == ("BAKE", "verb", "present participle")
+    assert g("CARRIED") == ("CARRY", "verb", "past")
+    assert g("BEGRIMMING") == ("BEGRIM", "verb", "present participle")
+    assert g("JUMPED") == ("JUMP", "verb", "past")
+    assert g("SLIPED") == ("SLIPE", "verb", "past")        # la règle la plus simple d'abord
+    assert g("DOGS") is None                              # aucun lemme : pas de devinette
+    assert g("CAT") is None

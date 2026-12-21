@@ -16,7 +16,7 @@ def upgrade() -> None:
     # exactement la même expression pour que PostgreSQL utilise l'index.
     op.execute("CREATE INDEX IF NOT EXISTS ix_senses_definition_fts_fr "
                "ON senses USING gin (to_tsvector('french', definition))")
-    # L'index anglais viendra avec la base anglaise (phase 6).
+    # L'index anglais est ajouté par 0004_search_index_en.
 
 
 def downgrade() -> None:

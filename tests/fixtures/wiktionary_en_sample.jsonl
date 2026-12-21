@@ -1,0 +1,17 @@
+{"word": "cat", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["A small domesticated carnivorous mammal."], "examples": [{"text": "The cat sat on the mat."}]}], "sounds": [{"ipa": "/kæt/"}]}
+{"word": "cats", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["plural of cat"], "tags": ["form-of", "plural"], "form_of": [{"word": "cat"}]}]}
+{"word": "run", "lang_code": "en", "pos": "verb", "senses": [{"glosses": ["To move swiftly on foot."]}], "forms": [{"form": "ran", "tags": ["past"]}, {"form": "running", "tags": ["participle", "present"]}]}
+{"word": "color", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["The spectral composition of visible light."]}]}
+{"word": "colour", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["British spelling of color."], "tags": ["alt-of"], "alt_of": [{"word": "color"}]}]}
+{"word": "colours", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["plural of colour"], "tags": ["form-of", "plural"], "form_of": [{"word": "colour"}]}]}
+{"word": "chat", "lang_code": "fr", "pos": "noun", "senses": [{"glosses": ["Petit félin."]}]}
+{"word": "acidness", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["The quality of being acid."], "tags": ["uncountable"]}]}
+{"word": "bake", "lang_code": "en", "pos": "verb", "senses": [{"glosses": ["To cook in an oven."]}]}
+{"word": "CATS", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["A credit under the CAT Scheme."]}]}
+{"word": "NASA", "lang_code": "en", "pos": "name", "senses": [{"glosses": ["Space agency."]}]}
+{"word": "AWOL", "lang_code": "en", "pos": "adj", "senses": [{"glosses": ["Absent without leave."]}]}
+{"word": "dog", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["A domesticated mammal related to the wolf."]}]}
+{"word": "dogs", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["plural of dog"], "tags": ["form-of", "plural"], "form_of": [{"word": "dog"}]}, {"glosses": ["Feet."], "tags": ["slang"]}]}
+{"word": "phase", "lang_code": "en", "pos": "verb", "senses": [{"glosses": ["To schedule in phases."]}]}
+{"word": "phased", "lang_code": "en", "pos": "verb", "senses": [{"glosses": ["simple past of phase"], "tags": ["form-of", "past"], "form_of": [{"word": "phase"}]}, {"glosses": ["Misspelling of fazed."], "tags": ["alt-of", "misspelling"], "alt_of": [{"word": "fazed"}]}]}
+{"word": "fazed", "lang_code": "en", "pos": "verb", "senses": [{"glosses": ["Disturbed."]}]}

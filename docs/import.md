@@ -67,3 +67,45 @@ annulation). La version précédente passe `archived`.
 | Exemples | 219 729 |
 | Prononciations | 106 946 |
 | Taille de la base | < 1 Go, brouillon compris |
+
+## Anglais (phase 6)
+
+Sources :
+
+- **Wiktionary anglais**, extraction wiktextract de kaikki.org (fichier
+  « English », environ 3,4 Go), CC BY-SA 4.0 / GFDL ;
+- **wordfreq** (Robyn Speer), CC BY-SA 4.0 : fréquences par million de mots,
+  installé par `requirements-dev.txt` (données figées depuis 2021, utilisées
+  pour classer les homographes et les orphelines) ;
+- pas de Lexique en anglais.
+
+Commandes :
+
+```
+curl -L https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl | gzip -1 > data/en-wiktionary.jsonl.gz
+python pipeline/run_import.py draft --lang en \
+  --game-list ../scrabble_full-stack/backend/api/dictionnaire_en.txt \
+  --wiktionary data/en-wiktionary.jsonl.gz --out reports/import-en
+python pipeline/run_import.py publish --lang en --sample-reviewed --notes "Import initial"
+```
+
+Règles de rattachement propres à l'anglais (elles valent aussi pour le
+français quand le cas se présente) :
+
+1. **Page propre et flexion** : une forme qui a sa page (« dogs », argot) et
+   qui est aussi la flexion d'un mot courant (dog) garde les deux liens ;
+   l'API les classe par fréquence. Exemple : DOGS → dog, dogs.
+2. **Sigles et noms propres** : un lien direct vers une graphie à majuscule
+   seulement (« CATS », sigle) ne masque pas le mot courant dont la forme est
+   une flexion. Exemple : CATS → cat.
+3. **Fautes d'orthographe** : les sens « Misspelling of… » ne créent pas de
+   lien (PHASED → phase, pas fazed).
+4. **Flexion régulière, en dernier recours** (`pipeline/morph_en.py`) : pour
+   une forme restée orpheline, les règles d'orthographe anglaises (-s, -ies,
+   -es, -ed, -ing, consonne doublée) sont essayées dans un ordre fixe ; seule
+   la première qui tombe sur un lemme existant de la bonne nature est gardée.
+   Méthode enregistrée : `regle`. Exemple : ACIDNESSES → acidness.
+
+Mesure locale du 21 décembre 2026 : 98,66 % des 172 823 formes ENABLE
+reliées (dont 3 152 par règle), 2 308 orphelines, 111 876 lemmes, environ
+246 000 sens ; brouillon en 2 minutes environ.
