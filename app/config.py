@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     # Clé partagée avec le backend du jeu pour les routes d'administration.
     # Vide = routes d'administration fermées.
     LEXICON_SERVICE_KEY: str = ""
+    # Requêtes /v1 permises par adresse IP et par minute (0 = sans limite, pour les tests).
+    RATE_LIMIT_PER_MINUTE: int = 60
     # Suivi des erreurs. Vide = désactivé.
     SENTRY_DSN: str = ""
     SENTRY_TRACES_SAMPLE_RATE: float = 0.1

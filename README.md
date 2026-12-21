@@ -17,6 +17,12 @@ Documentation de mise en œuvre : https://claude.ai/artifact/62ZNHkzQtVNMKZaa4G6
 | `docs/` | Rapports de phase et guide d'exploitation (`docs/exploitation.md`) |
 | `tests/` | Tests de l'API et du pipeline |
 
+## Phase 4 — API de lecture
+
+Routes publiques `/v1` : mot, fiche, recherche, anagrammes, listes et
+métadonnées, avec limite de débit par IP et sans export de la liste du jeu.
+Voir `docs/api.md` et la page `/docs` du service.
+
 ## Phase 3 — schéma et import complet
 
 Tables : `game_forms`, `lemmas`, `inflections`, `senses`, `examples`,

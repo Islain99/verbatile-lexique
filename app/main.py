@@ -1,7 +1,7 @@
 # app/main.py — API du service lexical Verbatile.
 #
-# Phase 2 : squelette déployable. /health vérifie la base et les extensions ;
-# les routes de lecture (/v1/…) arrivent à la phase 4.
+# /health vérifie la base et les extensions ; les routes publiques de lecture
+# sont sous /v1 (app/routes.py), limitées en débit par adresse IP.
 import logging
 
 from fastapi import FastAPI
@@ -11,6 +11,8 @@ from sqlalchemy import text
 from app import __version__
 from app.config import get_settings
 from app.db import engine
+from app.ratelimit import RateLimitMiddleware
+from app.routes import router
 
 settings = get_settings()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -31,12 +33,15 @@ app = FastAPI(
     description="Base lexicale enrichie de Verbatile : définitions, formes, prononciation, données de jeu.",
 )
 
+# Ajouté en premier, donc à l'intérieur du CORS : un refus 429 garde ses en-têtes CORS.
+app.add_middleware(RateLimitMiddleware, per_minute=settings.RATE_LIMIT_PER_MINUTE)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.origins_list,
     allow_methods=["GET"],
     allow_headers=["Content-Type"],
 )
+app.include_router(router)
 
 REQUIRED_EXTENSIONS = ("pg_trgm", "unaccent")
 
