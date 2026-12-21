@@ -11,7 +11,7 @@ interactive est sur la page `/docs` du service. `{langue}` vaut `fr` ou `en`
 | `GET /v1/{langue}/words/{forme}` | Une forme (accents acceptés : `élève` → `ELEVE`) : validité dans la liste du jeu, points, rallonges avant/arrière, lemmes reliés avec deux définitions, prononciation, traits de la flexion et source. |
 | `GET /v1/{langue}/lemmas/{id}` | Fiche complète d'un lemme : sens publiés, exemples, prononciations, formes jouables (300 au plus, `forms_total` donne le nombre réel), source. |
 | `GET /v1/{langue}/search?q=&mode=&length=&page=` | Recherche. `mode` : `prefix` (défaut), `suffix`, `contains`, `pattern` (`?` = une lettre, `*` = plusieurs) ou `definition` (plein texte dans les définitions, 3 caractères au moins). `length` : 2 à 15. |
-| `GET /v1/{langue}/anagrams?letters=&mode=` | Mots jouables avec un tirage, jusqu'à 2 jokers `?`. `mode=sub` (défaut, une partie du tirage, 10 lettres au plus) ou `exact` (toutes les lettres, 15 au plus). 500 résultats au plus. |
+| `GET /v1/{langue}/anagrams?letters=&mode=` | Mots jouables avec un tirage, jusqu'à 2 jokers `?`. `mode=sub` (défaut, une partie du tirage, 10 lettres au plus) ou `exact` (toutes les lettres, 15 au plus). 500 résultats au plus. Un joker vaut 0 point ; `blanks` donne les lettres qu'il remplace. |
 | `GET /v1/{langue}/lists/{type}` | Listes utiles : `two-letters`, `three-letters`, `with-j`, `with-k`, `with-q`, `with-w`, `with-x`, `with-y`, `with-z`, `q-without-u`. Filtre `length` facultatif. |
 | `GET /v1/meta` | Versions publiées par langue (avec statistiques), sources utilisées et licence des données. |
 
