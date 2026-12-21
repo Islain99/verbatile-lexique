@@ -225,6 +225,11 @@ def match_forms(game: Iterable[str], lex: Lexicon,
         if not links:
             for target, how, feats, pos in sorted(lex.inflected.get(form, ())):
                 cands = sorted(by_spelling.get(target, ()))
+                if not cands:
+                    # Cible elle-même variante ou flexion sans page de lemme :
+                    # « clefs » → « clef » (variante de « clé ») → « clé ». Un seul saut.
+                    hops = {t2 for t2, _h, _f, _p in lex.inflected.get(game_key(target), ())}
+                    cands = sorted({lk for t2 in hops for lk in by_spelling.get(t2, ())})
                 same_pos = [lk for lk in cands if lk[1] == pos]
                 for lk in same_pos or cands:
                     links.setdefault(lk, (lk, how, feats))

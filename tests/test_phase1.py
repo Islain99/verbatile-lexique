@@ -41,3 +41,13 @@ def test_clean_text_removes_wiki_markup():
     assert clean_text("plusieurs chose]]s qui") == "plusieurs choses qui"
     assert clean_text("[[armature|Armature en forme") == "Armature en forme"
     assert clean_text("un [[chat]] et {{modèle}} <b>gras</b>") == "un chat et gras"
+
+
+def test_variant_chain_is_followed():
+    """CLEFS → « clef » (variante, sans page de lemme) → « clé »."""
+    from wiktionary import Lexicon, match_forms
+    lex = Lexicon()
+    lex.load(FIX / "wiktionary_variants.jsonl", "fr", progress_every=0)
+    links = match_forms(["CLEFS", "CLEF"], lex, {})
+    assert [l[0] for l in links["CLEFS"]] == [("clé", "noun")]
+    assert [l[0] for l in links["CLEF"]] == [("clé", "noun")]
