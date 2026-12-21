@@ -18,3 +18,5 @@
 {"word": "cat", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["Abbreviation of catamaran."], "tags": ["abbreviation", "alt-of"], "alt_of": [{"word": "catamaran"}]}]}
 {"word": "catamaran", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["A twin-hulled boat."]}]}
 {"word": "CATS", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["plural of CAT"], "tags": ["form-of", "plural"], "form_of": [{"word": "CAT"}]}]}
+{"word": "prof", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["Abbreviation of professor."], "tags": ["abbreviation", "alt-of"], "alt_of": [{"word": "professor"}]}]}
+{"word": "professor", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["A teacher at a university."]}]}

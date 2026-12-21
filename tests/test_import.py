@@ -143,6 +143,10 @@ def test_english_draft_uses_wordfreq(tmp_path, monkeypatch):
     assert links["AWOL"] == "AWOL"
     assert sorted(r["lemma"] for r in rows if r["form"] == "DOGS") == ["dog", "dogs"]
     assert {r["lemma"] for r in rows if r["form"] == "CATS"} == {"cat"}
+    assert links["PROF"] == "prof"
+    prof = q("""SELECT s.definition FROM senses s JOIN lemmas l ON l.id = s.lemma_id
+                WHERE l.language = 'en' AND l.lemma = 'prof' ORDER BY s.rank""")
+    assert [r["definition"] for r in prof] == ["Abbreviation of professor."]
     assert links["PHASED"] == "phase"
     assert "XYST" not in links
 

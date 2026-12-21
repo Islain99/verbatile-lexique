@@ -98,16 +98,18 @@ français quand le cas se présente) :
 2. **Sigles et noms propres** : un lien direct vers une graphie à majuscule
    seulement (« CATS », sigle) ne masque pas le mot courant dont la forme est
    une flexion. Exemple : CATS → cat.
-3. **Fautes et abréviations** : les renvois « Misspelling of… » et
-   « Abbreviation of… » (sigles, abréviations) sont ignorés (PHASED → phase,
-   pas fazed ; CATS → cat, pas catamaran). Le saut d'une variante vers son
-   lemme ne part que d'une graphie en minuscules.
+3. **Fautes et abréviations** : les renvois « Misspelling of… » sont ignorés
+   (PHASED → phase, pas fazed) ; les abréviations et sigles (« Abbreviation of
+   professor ») restent des sens du mot lui-même (PROF, CONDO ont leur fiche)
+   mais ne sont jamais suivis pour relier une autre forme (CATS → cat, pas
+   catamaran). Le saut d'une variante vers son lemme ne part que d'une
+   graphie en minuscules.
 4. **Flexion régulière, en dernier recours** (`pipeline/morph_en.py`) : pour
    une forme restée orpheline, les règles d'orthographe anglaises (-s, -ies,
    -es, -ed, -ing, consonne doublée) sont essayées dans un ordre fixe ; seule
    la première qui tombe sur un lemme existant de la bonne nature est gardée.
    Méthode enregistrée : `regle`. Exemple : ACIDNESSES → acidness.
 
-Mesure locale du 21 décembre 2026 : 98,59 % des 172 823 formes ENABLE
-reliées, 2 435 orphelines, 111 876 lemmes, environ
-246 000 sens ; brouillon en 2 minutes environ.
+Mesure locale du 21 décembre 2026 : 98,67 % des 172 823 formes ENABLE
+reliées, 2 297 orphelines, 112 925 lemmes, environ
+249 500 sens ; brouillon en 2 minutes environ.
