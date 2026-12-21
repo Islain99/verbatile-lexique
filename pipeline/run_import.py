@@ -354,6 +354,9 @@ async def do_publish(args) -> int:
             await conn.execute(
                 "UPDATE dataset_versions SET status = 'published', published_at = now(), notes = $2 WHERE id = $1",
                 version["id"], args.notes)
+        # Statistiques à jour tout de suite : sans elles, PostgreSQL ignore les index
+        # (recherche plein texte anglaise à 3 s juste après la première publication).
+        await conn.execute("ANALYZE game_forms, lemmas, inflections, senses, examples, pronunciations")
     finally:
         await conn.close()
     print(f"Version {version['number']} publiée : {json.dumps(result, ensure_ascii=False)}", file=sys.stderr)
