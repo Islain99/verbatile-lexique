@@ -22,8 +22,12 @@ from normalize import game_key
 _LAST_WORD = re.compile(r"(?:de|d’|d'|du|of)\s+([^\s.,;:()]+)\s*\.?\s*$", re.IGNORECASE)
 
 FLEXION_TAGS = {"form-of", "alt-of"}
-# Renvois qui ne sont pas des flexions : jamais suivis pour relier une forme jouable
-NOT_A_LINK = {"misspelling", "abbreviation", "acronym", "initialism"}
+# Abréviations et sigles : « prof » = « Abbreviation of professor ». Ce sont des sens
+# à part entière du mot (PROF, CONDO, KILO ont leur fiche), pas des flexions : on ne
+# les suit jamais pour relier une autre forme (sinon CATS → catamaran).
+ABBREVIATION_TAGS = {"abbreviation", "acronym", "initialism"}
+# Renvois jamais suivis ni gardés comme définition
+NOT_A_LINK = {"misspelling"}
 # Natures qui ne se jouent pas : noms propres, symboles, caractères
 EXCLUDED_POS = {"name", "symbol", "character", "proverb", "phrase"}
 # Traits de flexion gardés dans inflections.features
@@ -87,6 +91,8 @@ def is_flexion_page(entry: dict) -> bool:
 
 
 def is_flexion_sense(entry: dict, sense: dict) -> bool:
+    if ABBREVIATION_TAGS & set(sense.get("tags") or []):
+        return False
     if sense.get("form_of") or sense.get("alt_of"):
         return True
     if set(sense.get("tags") or []) & FLEXION_TAGS:
@@ -173,9 +179,7 @@ class Lexicon:
             self.flexion_entries += 1
             for s in flexions:
                 if NOT_A_LINK & set(s.get("tags") or []):
-                    # « Misspelling of fazed », « Abbreviation of catamaran » : pas une
-                    # flexion, ce lien encombrerait la fiche de « cats ».
-                    continue
+                    continue        # « Misspelling of fazed » : pas un lien à proposer
                 feats = features_of(s.get("tags"), entry.get("tags"))
                 for target, method in form_of_targets(entry, s):
                     if key:
