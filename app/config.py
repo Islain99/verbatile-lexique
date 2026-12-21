@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     # Clé partagée avec le backend du jeu pour les routes d'administration.
     # Vide = routes d'administration fermées.
     LEXICON_SERVICE_KEY: str = ""
+    # Brouillons de fiches par IA (phase 7). La clé ANTHROPIC_API_KEY est lue
+    # directement par le SDK ; absente = génération refusée (503).
+    LEXICON_AI_MODEL: str = "claude-opus-5-5"
+    LEXICON_AI_EFFORT: str = "medium"
     # Requêtes /v1 permises par adresse IP et par minute (0 = sans limite, pour les tests).
     RATE_LIMIT_PER_MINUTE: int = 60
     # Suivi des erreurs. Vide = désactivé.

@@ -13,6 +13,7 @@ Documentation de mise en œuvre : https://claude.ai/artifact/62ZNHkzQtVNMKZaa4G6
 | --- | --- |
 | `app/` | API FastAPI du service (déployée sur Railway) |
 | `alembic/` | Migrations de la base PostgreSQL |
+| `docs/admin.md` | Routes d'administration, brouillons IA (phase 7) |
 | `pipeline/` | Scripts d'import et de rapprochement, lancés hors serveur |
 | `docs/` | Rapports de phase et guide d'exploitation (`docs/exploitation.md`) |
 | `tests/` | Tests de l'API et du pipeline |

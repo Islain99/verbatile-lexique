@@ -11,6 +11,7 @@ from sqlalchemy import text
 from app import __version__
 from app.config import get_settings
 from app.db import engine
+from app.admin import router as admin_router
 from app.ratelimit import RateLimitMiddleware
 from app.routes import router
 
@@ -34,6 +35,7 @@ app = FastAPI(
 )
 
 # Ajouté en premier, donc à l'intérieur du CORS : un refus 429 garde ses en-têtes CORS.
+# /v1/admin n'est pas limité : seul le backend du jeu l'appelle, avec la clé de service.
 app.add_middleware(RateLimitMiddleware, per_minute=settings.RATE_LIMIT_PER_MINUTE)
 app.add_middleware(
     CORSMiddleware,
@@ -42,6 +44,7 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 app.include_router(router)
+app.include_router(admin_router)   # /v1/admin : clé de service, appelé par le backend du jeu
 
 REQUIRED_EXTENSIONS = ("pg_trgm", "unaccent")
 

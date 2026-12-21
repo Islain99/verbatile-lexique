@@ -20,11 +20,13 @@ def client_ip(request: Request) -> str:
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app, per_minute: int = 60, burst: int = 20, prefix: str = "/v1/") -> None:
+    def __init__(self, app, per_minute: int = 60, burst: int = 20, prefix: str = "/v1/",
+                 exempt: str = "/v1/admin/") -> None:
         super().__init__(app)
         self.rate = per_minute / 60.0          # jetons rendus par seconde
         self.capacity = float(per_minute + burst)
         self.prefix = prefix
+        self.exempt = exempt
         self.buckets: Dict[str, Tuple[float, float]] = {}   # ip → (jetons, horodatage)
 
     def _take(self, ip: str, now: float) -> float:
@@ -42,8 +44,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return 0.0
 
     async def dispatch(self, request: Request, call_next):
-        if (self.rate <= 0 or request.method == "OPTIONS"
-                or not request.url.path.startswith(self.prefix)):
+        if (self.rate <= 0 or request.method == "OPTIONS" or not request.url.path.startswith(self.prefix)
+                or request.url.path.startswith(self.exempt)):
             return await call_next(request)
         wait = self._take(client_ip(request), time.monotonic())
         if wait:

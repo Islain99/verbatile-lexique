@@ -15,5 +15,8 @@ asyncpg==0.30.0
 greenlet==3.5.6
 alembic==1.14.0
 
+# ── Brouillons de fiches par IA (phase 7) ─────────────────────────
+anthropic==2.23.0
+
 # ── Suivi des erreurs (actif seulement si SENTRY_DSN est défini) ───
 sentry-sdk[fastapi]==3.0.2

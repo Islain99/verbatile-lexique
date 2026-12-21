@@ -435,8 +435,8 @@ async def meta(response: Response, session: AsyncSession = Depends(get_session))
         used_ids.update(ids.values() if isinstance(ids, dict) else ids)
     srcs = (await session.execute(text(
         "SELECT id, code, name, license, license_url, version FROM sources ORDER BY code, id DESC"))).mappings().all()
-    if used_ids:
-        srcs = [s for s in srcs if s["id"] in used_ids]
+    if used_ids:   # sources de la version publiée, plus la rédaction Verbatile (fiches relues)
+        srcs = [s for s in srcs if s["id"] in used_ids or s["code"] == "verbatile-redaction"]
     response.headers["Cache-Control"] = "public, max-age=300"
     return MetaOut(
         languages=[MetaLanguage(
