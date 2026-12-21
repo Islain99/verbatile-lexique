@@ -34,7 +34,7 @@ interactive est sur la page `/docs` du service. `{langue}` vaut `fr` ou `en`
   afficher sur la page du mot (CC BY-SA 4.0).
 - **Cache** : `Cache-Control: public, max-age=3600` (300 s pour `/v1/meta`).
 - **Anagrammes** : l'index (alphagramme → formes) est chargé en mémoire au
-  premier appel pour une langue (environ 0,8 s, environ 60 Mo pour l'ODS),
+  premier appel pour une langue (environ 6 s mesurées en ligne, environ 60 Mo pour l'ODS),
   puis rechargé dans les 5 minutes qui suivent la publication d'une nouvelle
   version.
 - La recherche par définition s'appuie sur l'index plein texte
@@ -42,16 +42,26 @@ interactive est sur la page `/docs` du service. `{langue}` vaut `fr` ou `en`
 
 ## Temps de réponse
 
-Mesurés sur la base française complète, API lancée en local contre la base
-Railway (premier appel, sans cache).
+Mesurés le 21 décembre 2026 depuis un PC de développement, avec `curl`, sur le
+service en ligne (`https://verbatile-lex-api.up.railway.app`, base française
+complète : 411 430 formes, 86 847 lemmes). Chaque requête lancée deux fois ;
+le tableau donne le second appel. Le temps comprend le trajet réseau : `/health`, qui ne fait
+presque rien, prend déjà 0,11 s, donc le traitement des routes `/v1` ne
+prend que quelques millisecondes à quelques dizaines de millisecondes.
 
 | Requête | Statut | Temps |
 |---|---|---|
-| `/v1/fr/words/eleve` | à mesurer | |
-| `/v1/fr/words/clefs` | à mesurer | |
-| `/v1/fr/lemmas/{id de manger}` | à mesurer | |
-| `/v1/fr/search?q=chat&mode=prefix` | à mesurer | |
-| `/v1/fr/search?q=animal%20domestique&mode=definition` | à mesurer | |
-| `/v1/fr/anagrams?letters=AERST??` | à mesurer | |
-| `/v1/fr/lists/two-letters` | à mesurer | |
-| `/v1/meta` | à mesurer | |
+| `/health` | 200 | 0,11 s |
+| `/v1/fr/words/eleve` | 200 | 0,11 s |
+| `/v1/fr/words/clefs` | 200 | 0,11 s |
+| `/v1/fr/lemmas/48496` (manger) | 200 | 0,11 s |
+| `/v1/fr/search?q=chat&mode=prefix` | 200 | 0,12 s |
+| `/v1/fr/search?q=animal%20domestique&mode=definition` | 200 | 0,11 s |
+| `/v1/fr/anagrams?letters=AERST??` | 200 | 0,16 s |
+| `/v1/fr/lists/two-letters` | 200 | 0,11 s |
+| `/v1/meta` | 200 | 0,11 s |
+
+Le premier appel à `/anagrams` après un démarrage du service a pris 6,1 s :
+c'est le chargement de l'index en mémoire (une fois par langue, puis à
+chaque nouvelle publication). Tous les autres premiers appels ont pris entre
+0,11 et 0,14 s.
