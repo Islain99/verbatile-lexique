@@ -117,3 +117,39 @@ def test_publish_and_keep_human_work(tmp_path, monkeypatch):
     assert versions == [(1, "archived"), (2, "published")]
     stats = json.loads((tmp_path / "rep" / "stats.json").read_text(encoding="utf-8"))
     assert stats["checks"]["regression"]["ok"]
+
+
+def test_english_draft_uses_wordfreq(tmp_path, monkeypatch):
+    pytest.importorskip("wordfreq")
+    import run_import
+    monkeypatch.setattr(run_import, "MIN_LINKED_PCT", 50.0)
+    assert _run(["draft", "--lang", "en", "--game-list", str(FIX / "game_en_sample.txt"),
+                 "--wiktionary", str(FIX / "wiktionary_en_sample.jsonl"),
+                 "--out", str(tmp_path / "rep-en")]) == 0
+    assert _run(["publish", "--lang", "en", "--sample-reviewed"]) == 0
+
+    rows = q("""SELECT g.form, l.lemma, i.method FROM inflections i
+                JOIN game_forms g ON g.id = i.game_form_id JOIN lemmas l ON l.id = i.lemma_id
+                WHERE g.language = 'en' ORDER BY 1, 2""")
+    links = {r["form"]: r["lemma"] for r in rows}
+    method = {(r["form"], r["lemma"]): r["method"] for r in rows}
+    assert links["CATS"] == "cat"
+    assert links["RAN"] == "run"
+    assert links["COLOURS"] == "color"
+    assert links["ACIDNESSES"] == "acidness"
+    assert links["BAKED"] == "bake"
+    assert method[("ACIDNESSES", "acidness")] == "regle"
+    assert method[("CATS", "cat")] == "form_of"
+    assert links["AWOL"] == "AWOL"
+    assert sorted(r["lemma"] for r in rows if r["form"] == "DOGS") == ["dog", "dogs"]
+    assert {r["lemma"] for r in rows if r["form"] == "CATS"} == {"cat"}
+    assert links["PHASED"] == "phase"
+    assert "XYST" not in links
+
+    cat = q("SELECT frequency_per_million, source_url FROM lemmas WHERE language = 'en' AND lemma = 'cat'")[0]
+    assert cat["frequency_per_million"] > 10
+    assert cat["source_url"] == "https://en.wiktionary.org/wiki/cat"
+    codes = {r["code"] for r in q("SELECT code FROM sources")}
+    assert {"wiktionary-en", "wordfreq-en"} <= codes
+    assert q("SELECT points FROM game_forms WHERE language = 'en' AND form = 'CAT'")[0]["points"] == 5
+    assert q("SELECT count(*) AS n FROM lemmas WHERE language = 'fr'")[0]["n"] == 0

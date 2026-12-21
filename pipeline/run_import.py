@@ -27,7 +27,7 @@ import time
 from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import List, Optional
+from typing import List
 from urllib.parse import quote
 
 import asyncpg
@@ -35,7 +35,9 @@ import asyncpg
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import staging  # noqa: E402
 from game_data import alphagram, hooks, points  # noqa: E402
+from frequency_en import WORDFREQ_META, WordFreq  # noqa: E402
 from lexique import Lexique  # noqa: E402
+from morph_en import make_guesser  # noqa: E402
 from normalize import game_key  # noqa: E402
 from wiktionary import Lexicon, collect_lemma_details, match_forms  # noqa: E402
 
@@ -51,7 +53,7 @@ WIKI = {
            "url": "https://kaikki.org/dictionary/downloads/fr/fr-extract.jsonl.gz",
            "page": "https://fr.wiktionary.org/wiki/"},
     "en": {"code": "wiktionary-en", "name": "Wiktionary (wiktextract extraction, kaikki.org)",
-           "url": "https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz",
+           "url": "https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl",
            "page": "https://en.wiktionary.org/wiki/"},
 }
 WIKI_LICENSE = ("CC BY-SA 4.0 / GFDL", "https://creativecommons.org/licenses/by-sa/4.0/")
@@ -93,6 +95,16 @@ def pct(n: int, d: int) -> float:
     return round(100 * n / d, 2) if d else 0.0
 
 
+def english_rules(lex):
+    """Règles de flexion régulière de l'anglais sur les lemmes en minuscules du Wiktionary."""
+    index = {}
+    for (word, pos) in lex.lemmas:
+        k = game_key(word)
+        if k and word == word.lower():
+            index.setdefault(k, set()).add(pos)
+    return make_guesser(index)
+
+
 # ── draft ─────────────────────────────────────────────────────────
 
 def build(args) -> dict:
@@ -106,8 +118,16 @@ def build(args) -> dict:
     print("Wiktionnaire, premier passage (index)…", file=sys.stderr)
     lex = Lexicon()
     lex.load(args.wiktionary, lang)
-    lexique = Lexique.load(args.lexique) if args.lexique else None
-    links = match_forms(game, lex, lexique.forms if lexique else {})
+    if args.lexique:
+        lexique = Lexique.load(args.lexique)
+    elif lang == "en":
+        # Pas de Lexique en anglais : fréquences wordfreq, sans table forme → lemme
+        lexique = WordFreq(lang)
+        lexique.index_forms(game)
+    else:
+        lexique = None
+    links = match_forms(game, lex, lexique.forms if lexique else {},
+                        rules=english_rules(lex) if lang == "en" else None)
     wanted = {lk for ls in links.values() for lk, _, _ in ls}
     print(f"  {len(wanted):,} lemmes reliés à la liste du jeu", file=sys.stderr)
 
@@ -120,7 +140,7 @@ def build(args) -> dict:
 
 def rows_for(data: dict, lang: str):
     page = WIKI[lang]["page"]
-    lexique: Optional[Lexique] = data["lexique"]
+    lexique = data["lexique"]
     game_forms = [(lang, f, len(f), points(f, lang), alphagram(f), *data["hooks"][f]) for f in data["game"]]
     lemmas, senses, examples, prons = [], [], [], []
     for (lemma, pos), rec in sorted(data["details"].items()):
@@ -273,6 +293,10 @@ async def draft(args) -> int:
                 code, name, lic, lic_url, url = LEXIQUE_META
                 src_ids["lexique"] = await staging.register_source(
                     conn, code, name, lic, lic_url, file_version(args.lexique), url, sha256_of(args.lexique))
+            elif isinstance(data["lexique"], WordFreq):
+                code, name, lic, lic_url, url = WORDFREQ_META
+                src_ids["frequency"] = await staging.register_source(
+                    conn, code, name, lic, lic_url, data["lexique"].version, url, None)
             stats["source_ids"] = src_ids
             blocking_ok = all(c["ok"] for c in checks.values() if c["blocking"])
             number = (await conn.fetchval(

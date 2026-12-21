@@ -22,6 +22,8 @@ from normalize import game_key
 _LAST_WORD = re.compile(r"(?:de|d’|d'|du|of)\s+([^\s.,;:()]+)\s*\.?\s*$", re.IGNORECASE)
 
 FLEXION_TAGS = {"form-of", "alt-of"}
+# Renvois qui ne sont pas des flexions : jamais suivis pour relier une forme jouable
+NOT_A_LINK = {"misspelling", "abbreviation", "acronym", "initialism"}
 # Natures qui ne se jouent pas : noms propres, symboles, caractères
 EXCLUDED_POS = {"name", "symbol", "character", "proverb", "phrase"}
 # Traits de flexion gardés dans inflections.features
@@ -170,6 +172,10 @@ class Lexicon:
         if flexions:
             self.flexion_entries += 1
             for s in flexions:
+                if NOT_A_LINK & set(s.get("tags") or []):
+                    # « Misspelling of fazed », « Abbreviation of catamaran » : pas une
+                    # flexion, ce lien encombrerait la fiche de « cats ».
+                    continue
                 feats = features_of(s.get("tags"), entry.get("tags"))
                 for target, method in form_of_targets(entry, s):
                     if key:
@@ -209,37 +215,64 @@ def _prefer(cands: List[LemmaKey]) -> List[LemmaKey]:
 
 
 def match_forms(game: Iterable[str], lex: Lexicon,
-                lexique_forms: Dict[str, Set[str]]) -> Dict[str, List[Link]]:
+                lexique_forms: Dict[str, Set[str]], rules=None) -> Dict[str, List[Link]]:
     """Pour chaque forme jouable, ses liens vers des lemmes (liste vide = orpheline).
 
-    Ordre de priorité : graphie directe, puis flexions du Wiktionnaire, puis Lexique.
+    Ordre de priorité : graphie directe, puis flexions du Wiktionnaire, puis Lexique,
+    puis, si `rules` est fourni (anglais), les règles de flexion régulière.
     Une flexion renvoie au lemme de même nature (« mangeaient », verbe → « manger »,
     verbe ; pas « manger », nom). Jamais de rapprochement approximatif.
     """
     by_spelling = lex.lemmas_by_spelling()
+    by_key_lower: Dict[str, Set[LemmaKey]] = defaultdict(set)
+    if rules is not None:
+        for (word, pos) in lex.lemmas:
+            k = game_key(word)
+            if k and word == word.lower():
+                by_key_lower[k].add((word, pos))
     result: Dict[str, List[Link]] = {}
     for form in game:
         links: Dict[LemmaKey, Link] = {}
         for lk in _prefer(sorted(lex.direct.get(form, ()))):
             links[lk] = (lk, "direct", ())
+        # Flexions déclarées par le Wiktionary (« cats » : plural of cat).
+        infl: Dict[LemmaKey, Link] = {}
+        for target, how, feats, pos in sorted(lex.inflected.get(form, ())):
+            cands = sorted(by_spelling.get(target, ()))
+            if not cands and target == target.lower():
+                # Cible elle-même variante ou flexion sans page de lemme :
+                # « clefs » → « clef » (variante de « clé ») → « clé ». Un seul saut.
+                hops = {t2 for t2, _h, _f, _p in lex.inflected.get(game_key(target), ())}
+                cands = sorted({lk for t2 in hops for lk in by_spelling.get(t2, ())})
+            same_pos = [lk for lk in cands if lk[1] == pos]
+            for lk in same_pos or cands:
+                infl.setdefault(lk, (lk, how, feats))
+        if infl:
+            kept = set(_prefer(sorted(infl)))
+            infl = {lk: v for lk, v in infl.items() if lk in kept}
         if not links:
-            for target, how, feats, pos in sorted(lex.inflected.get(form, ())):
-                cands = sorted(by_spelling.get(target, ()))
-                if not cands:
-                    # Cible elle-même variante ou flexion sans page de lemme :
-                    # « clefs » → « clef » (variante de « clé ») → « clé ». Un seul saut.
-                    hops = {t2 for t2, _h, _f, _p in lex.inflected.get(game_key(target), ())}
-                    cands = sorted({lk for t2 in hops for lk in by_spelling.get(t2, ())})
-                same_pos = [lk for lk in cands if lk[1] == pos]
-                for lk in same_pos or cands:
-                    links.setdefault(lk, (lk, how, feats))
-            if links:
-                kept = set(_prefer(sorted(links)))
-                links = {lk: v for lk, v in links.items() if lk in kept}
+            links = infl
+        elif all(lk[0][:1].isupper() for lk in links):
+            # Un lien direct vers un sigle ou un nom à majuscule seulement (« CATS », « Chat »)
+            # ne doit pas masquer le mot courant dont la forme est une flexion (cats → cat).
+            if any(lk[0][:1].islower() for lk in infl):
+                links = infl
+        else:
+            # La forme a sa propre page (« dogs », argot) ET est la flexion d'un mot courant
+            # (dog) : on garde les deux ; l'API les classe par fréquence.
+            for lk, v in infl.items():
+                if v[1] == "form_of" and lk[0][:1].islower() and game_key(lk[0]):
+                    links.setdefault(lk, v)
         if not links:
             for target in sorted(lexique_forms.get(form, ())):
                 for lk in _prefer(sorted(by_spelling.get(target, ()))):
                     links.setdefault(lk, (lk, "lexique", ()))
+        if not links and rules is not None:
+            g = rules(form)
+            if g:
+                stem, pos, feat = g
+                for lk in _prefer(sorted(lk for lk in by_key_lower.get(stem, ()) if lk[1] == pos)):
+                    links.setdefault(lk, (lk, "regle", (feat,)))
         result[form] = sorted(links.values())
     return result
 
